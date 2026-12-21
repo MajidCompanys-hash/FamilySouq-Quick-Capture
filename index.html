@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>FamilySouq Quick Capture</title>
 <meta name="claude:search" content="تطبيق ويب عربي قابل للتثبيت لتصوير المنتجات وتسجيل المشتريات أثناء التسوق في المحلات، مع جلسات تسوق وموردين وفواتير وتقارير أرباح وتسمية تلقائية للصور في مجلدات، ثم تجهيز المنتجات للنشر في السوق العائلي. يعمل بدون إنترنت ويشبه تطبيقات جرد المخزون والمشتريات.">
 <meta name="theme-color" content="#0a3d52">
@@ -19,7 +19,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f6,#071c26);--card:light-dark(#fff,#0d2a37);--ink:light-dark(#0c2430,#e7f0f3);--mute:light-dark(#5a6e77,#8fa8b2);--line:light-dark(#dde5e8,#1b3e4d);--sea:#0a3d52;--sea2:light-dark(#0a5675,#3ba3cf);--gold:#e0a43c;--goldk:light-dark(#fff4e0,#33260c);--red:#d23b3b;--grn:#15885a;--sh:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.05)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{scroll-padding-top:72px}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}body{overscroll-behavior-y:none;-webkit-user-select:none;user-select:none}input,textarea,[contenteditable],code,.fn,.air span,.db,.kv b{-webkit-user-select:text;user-select:text}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 body.noscroll{overflow:hidden}
 h1,h2,h3,h4{margin:0;line-height:1.2}h2{font-size:21px}h3{font-size:16px;margin-bottom:8px}
@@ -47,7 +47,7 @@ main{max-width:900px;margin:0 auto;padding:14px;display:grid;gap:12px}
   <button id="back" hidden data-act="goBack" aria-label="رجوع">→</button>
   <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
   <h1 id="htitle">السوق العائلي · التقاط سريع</h1>
-  <span class="net" id="net" title="حالة الاتصال"><span></span></span>
+  <button class="net" id="net" title="حالة الاتصال" aria-label="حالة الاتصال والمزامنة"><span></span></button>
 </div></header>
 
 <style>
@@ -184,6 +184,22 @@ main>.sec{margin:0}
 .aip{margin:0 12px 10px;background:color-mix(in srgb,#7c3aed 7%,var(--card));border:1px solid color-mix(in srgb,#7c3aed 35%,transparent);border-radius:18px;padding:14px;display:grid;gap:8px}
 .air{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border-radius:12px;padding:10px;cursor:pointer}.air div{display:grid;gap:2px}.air small{color:var(--mute);font-size:12.5px}.air span{overflow-wrap:anywhere}
 .pair{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.pair>.row:first-child{flex-wrap:nowrap}.pair .mini{flex:1;width:auto}
+.net{cursor:pointer;border:0;color:#fff}.net span{white-space:nowrap}.net.busy::before{background:var(--gold);animation:pulse 1s infinite}
+.hver{font-size:11.5px;background:rgb(255 255 255/.14);border-radius:99px;padding:3px 9px;white-space:nowrap;flex:none}
+.hhelp{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:rgb(255 255 255/.14);color:#fff;font-weight:700;font-size:18px;cursor:pointer}
+main,.sheet .sp,.dlg .dp{zoom:var(--z,1)}
+.an-next{animation:inL .22s ease-out}.an-prev{animation:inR .22s ease-out}.an-fwd{animation:inUp .2s ease-out}.an-back{animation:inR .2s ease-out}
+@keyframes inL{from{transform:translateX(-28px);opacity:.3}}@keyframes inR{from{transform:translateX(28px);opacity:.3}}@keyframes inUp{from{transform:translateY(14px);opacity:.3}}
+#ptr{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-60px);z-index:29;background:var(--card);color:var(--sea2);border-radius:99px;padding:8px 14px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px rgb(0 0 0/.15);opacity:0;pointer-events:none;font-size:14px;font-weight:600;transition:opacity .15s}
+#ptr.show{opacity:1}#ptr.spin .ic{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.viewer2 .sp{padding-bottom:0}.zv{position:relative;height:calc(100vh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:hidden;touch-action:none;display:grid;place-items:center}
+.zvi{width:100%;height:100%;display:grid;place-items:center}.zvi img,.zvi video{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none}
+.vwb{display:flex;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}.vwb>.row{flex:1;justify-content:center}
+#tour{position:fixed;inset:0;z-index:120;background:var(--sea);color:#fff;display:grid;grid-template-rows:1fr auto}
+#tour .tr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#tour section{flex:none;width:100%;scroll-snap-align:center;display:grid;place-items:center;align-content:center;gap:14px;padding:30px;text-align:center}
+#tour section .ic{color:var(--gold)}#tour h2{font-size:26px}#tour p{max-width:420px;font-size:17px;line-height:1.7;margin:0;opacity:.92}#tour small{opacity:.6}
+.trb{display:flex;gap:10px;padding:14px 18px calc(18px + env(safe-area-inset-bottom))}.trb .btn{flex:1}.trb .btn:not(.pri){background:rgb(255 255 255/.12);color:#fff;border:0}.trb .btn.pri{background:var(--gold);color:#2b1c00;border:0}
+.helpl{margin:0;padding-inline-start:20px;display:grid;gap:8px;line-height:1.6}
 .catrow{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
 .ord{display:flex;gap:6px;align-items:center}.ord .cb{flex:1}.ord .ib{width:38px;height:38px;font-size:12px}
 </style>
@@ -227,6 +243,7 @@ nav#nav .camb.on{color:var(--sea2)}
 <script src="views.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="ai.js" defer></script>
+<script src="nav.js" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
   const bind=(id,kind)=>document.getElementById(id).addEventListener('change',async e=>{const f=[...e.target.files];e.target.value='';if(!f.length)return;

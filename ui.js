@@ -26,7 +26,7 @@ const UI = {
   },
   closeSheet(s) { s = s || $$('.sheet').pop(); if (!s) return; s.dispatchEvent(new Event('close')); s.remove(); if (!$('.sheet')) document.body.classList.remove('noscroll') }
 };
-addEventListener('popstate', () => { if ($('.dlg')) { $$('.dlg').pop().remove(); return } if ($('.sheet')) UI.closeSheet() });
+addEventListener('popstate', e => { if ($('.dlg')) { $$('.dlg').pop().remove(); return } if ($('.sheet')) { UI.closeSheet(); return } if (e.state?.view && window.onNavPop) window.onNavPop(e.state) });
 ACT.close = () => history.back();
 
 function go(v, arg) {
@@ -35,7 +35,7 @@ function go(v, arg) {
   $$('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === (TAB_OF[v] || 'more')));
   $('#back').hidden = !!TAB_OF[v]; $('#htitle').textContent = TITLES[v] || 'السوق العائلي'; window.scrollTo({ top: 0 });
 }
-const TITLES = { ai: 'مساعد الذكاء الاصطناعي', home: 'السوق العائلي · التقاط سريع', capture: 'التصوير السريع', products: 'المنتجات', reports: 'التقارير والمشتريات', more: 'المزيد', sessions: 'جلسات التسوق', suppliers: 'المحلات والموردون', invoices: 'الفواتير والمستندات', folders: 'مجلدات الصور', sync: 'المزامنة مع السوق العائلي', settings: 'الإعدادات', log: 'سجل العمليات' };
+const TITLES = { ai: 'مساعد الذكاء الاصطناعي', home: 'السوق العائلي', capture: 'التصوير السريع', products: 'المنتجات', reports: 'التقارير والمشتريات', more: 'المزيد', sessions: 'جلسات التسوق', suppliers: 'المحلات والموردون', invoices: 'الفواتير والمستندات', folders: 'مجلدات الصور', sync: 'المزامنة مع السوق العائلي', settings: 'الإعدادات', log: 'سجل العمليات' };
 const refresh = () => go(VIEW, VIEWARG);
 ACT.go = a => go(a.dataset.go, a.dataset.arg);
 

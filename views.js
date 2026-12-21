@@ -309,7 +309,9 @@ VIEWS.settings = () => {
   <details class="sec" open><summary>عام والمظهر</summary><div class="sb2 fgrid">
     <div class="fi"><label class="f" for="st_actor">اسم المستخدم (يظهر في السجل)</label><input id="st_actor" data-set="actor" value="${esc(S.actor)}"></div>
     <div class="fi"><label class="f" for="st_theme">المظهر</label><select id="st_theme" data-set="theme">${opt('auto', 'تلقائي حسب الهاتف', S.theme)}${opt('light', 'نهاري', S.theme)}${opt('dark', 'ليلي', S.theme)}</select></div>
-    <div class="fi"><label class="f">اللغة</label><select disabled><option>العربية (الإنجليزية لاحقاً)</option></select></div></div></details>
+    <div class="fi"><label class="f">اللغة</label><select disabled><option>العربية (الإنجليزية لاحقاً)</option></select></div>
+    <div class="fi"><label class="f">حجم الخط</label><div class="row nowrap"><button class="btn" data-act="zoomTxt" data-d="-1" aria-label="تصغير الخط">أ−</button><b id="zoomv" style="flex:1;text-align:center">${Math.round((S.zoom || 1) * 100)}%</b><button class="btn" data-act="zoomTxt" data-d="1" aria-label="تكبير الخط">أ+</button></div></div>
+    <div class="fi"><label class="f">التعريف بالتطبيق</label><button class="btn" data-act="tour">عرض الجولة التعريفية</button></div></div></details>
   <details class="sec"><summary>الصفحة الرئيسية والتسجيل السريع</summary><div class="sb2">
     <p class="mut">أزرار الصفحة الرئيسية:</p><div class="chips">${Object.entries(HOME_BTNS).map(([k, l]) => `<label class="chip ${S.home[k] ? 'on' : ''}"><input type="checkbox" hidden data-home="${k}" ${S.home[k] ? 'checked' : ''}>${l}</label>`).join('')}</div>
     <p class="mut">خانات إضافية في شاشة التصوير السريع (الاسم والسعر والكمية دائماً):</p><div class="chips">${Object.entries(QUICK_OPTS).map(([k, l]) => `<label class="chip ${S.quickFields.includes(k) ? 'on' : ''}"><input type="checkbox" hidden data-qf="${k}" ${S.quickFields.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div>
@@ -454,7 +456,7 @@ addEventListener('beforeunload', () => { if (E) dbPut('products', E) });
   try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist() } catch (e) { }
   netDot();
   const start = location.hash === '#capture' ? 'capture' : location.hash === '#products' ? 'products' : 'home';
-  go(start); if (D.media.length || D.name) { if (start !== 'capture') UI.toast('لديك منتج غير محفوظ في شاشة التصوير — تم الاحتفاظ به') }
+  go(start); document.dispatchEvent(new Event('fsqc-ready')); if (D.media.length || D.name) { if (start !== 'capture') UI.toast('لديك منتج غير محفوظ في شاشة التصوير — تم الاحتفاظ به') }
   await showLock();
   setTimeout(() => syncNow(), 2500);
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claudeusercontent|claude\.ai/.test(location.host)) navigator.serviceWorker.register('./sw.js').catch(() => { });
