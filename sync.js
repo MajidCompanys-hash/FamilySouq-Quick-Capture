@@ -3,8 +3,24 @@
    operation, which the server answers once — so nothing is created twice, and a finished product is never re-sent. */
 'use strict';
 S.platform = { url: 'https://lvupksocgkcshrssvnaf.supabase.co', fn: 'fsqc-sync', key: '', pubMode: 'draft', autoSync: true, map: {}, ...S.platform };
-const PS_STORES = [{ ps: 1, name: 'نَسْج' }, { ps: 2, name: 'ROSÉA' }, { ps: 3, name: 'CELORA' }];
+/* (1.4.0) the platform's private stores are learned from the platform itself: a store added there appears here by itself */
+const PS_DEF = [{ ps: 1, name: 'نَسْج' }, { ps: 2, name: 'ROSÉA' }, { ps: 3, name: 'CELORA' }];
+const PS_STORES = PS_DEF.slice();
+function psApply() { const l = Array.isArray(S.platform.psList) && S.platform.psList.length ? S.platform.psList : PS_DEF; if (l !== PS_STORES && JSON.stringify(l) !== JSON.stringify(PS_STORES)) PS_STORES.splice(0, PS_STORES.length, ...l) }
+async function psLearn(stores) {
+  const list = (stores || []).filter(s => s && num(s.ps_id) > 0).map(s => ({ ps: num(s.ps_id), name: String(s.name || ('متجر ' + s.ps_id)).trim() }));
+  if (!list.length) return [];
+  S.platform.psList = list; psApply(); const added = [];
+  for (const x of list) if (!S.stores.some(n => normName(n) === normName(x.name))) { S.stores.push(x.name); added.push(x.name) }
+  S.platform.psAt = Date.now(); await saveS(); return added;
+}
+async function refreshStores(force) {
+  if (!S.platform.key || !navigator.onLine) return;
+  if (!force && Date.now() - (S.platform.psAt || 0) < 10 * 60 * 1000) return;
+  try { const r = await api('ping'); if (r.ok) { const added = await psLearn(r.stores); if (added.length) { UI.toast('متجر جديد من المنصة: ' + added.join('، ') + ' — تجده الآن في قائمة المتاجر', 5000); if (typeof refresh === 'function') refresh() } } } catch (e) { }
+}
 function psFor(p) {
+  psApply();
   const m = S.platform.map?.[p.store]; if (m) return num(m);
   const hit = PS_STORES.find(x => normName(x.name) === normName(p.store)); return hit ? hit.ps : 0;
 }
@@ -23,7 +39,8 @@ const ERRS = { name: 'اسم المنتج قصير أو فارغ', price: 'سع�
 
 ACT.platTest = async () => {
   const el = $('#platRes'); el.textContent = 'جارٍ الاتصال…';
-  try { const r = await api('ping'); el.innerHTML = r.ok ? `✓ متصل بالسوق العائلي · المتاجر: ${r.stores.map(s => esc(s.name)).join('، ')}` : 'تعذّر: ' + esc(r.error) }
+  try { const r = await api('ping'); let added = []; if (r.ok) added = await psLearn(r.stores);
+    el.innerHTML = r.ok ? `✓ متصل بالسوق العائلي · المتاجر: ${r.stores.map(s => esc(s.name)).join('، ')}${added.length ? ` · <b>أُضيف إلى متاجرك: ${added.map(esc).join('، ')}</b>` : ''}` : 'تعذّر: ' + esc(r.error) }
   catch (e) { el.innerHTML = `<span class="neg">${e.message === 'auth' ? 'المفتاح غير صحيح' : e.message === 'not_configured' ? 'لم يُضبط FSQC_KEY في Supabase بعد' : 'تعذّر الوصول للمنصة — تحقق من الإنترنت'}</span>` }
 };
 
@@ -88,6 +105,7 @@ async function fail(p, msg, clearOp) { p.sync.state = 'failed'; p.sync.err = msg
 function drawProg() { const el = $('#syprog'); if (!el) return; el.hidden = !SYNC.busy; el.querySelector('i').style.width = (SYNC.total ? Math.round(SYNC.done / SYNC.total * 100) : 0) + '%'; el.querySelector('small').textContent = SYNC.msg }
 async function syncNow(manual) {
   if (SYNC.busy || !S.platform.key) { if (manual && !S.platform.key) UI.toast('أدخل مفتاح المزامنة من الإعدادات'); return }
+  await refreshStores(manual);
   if (!manual && !S.platform.autoSync) return;
   if (!navigator.onLine) { if (manual) UI.toast('لا يوجد اتصال — ستتم المزامنة تلقائياً عند عودة الإنترنت'); return }
   const list = [...DB.products.values()].filter(p => p.sync?.state === 'queued').sort((a, b) => (a.sync.qAt || 0) - (b.sync.qAt || 0)); if (!list.length) return;
@@ -107,4 +125,7 @@ async function syncNow(manual) {
 /* duplicate found on the platform: link to it (update) or create a separate product */
 ACT.syLink = async a => { E.sync.link = a.dataset.uid; E.sync.sid = ''; E.sync.skipCheck = true; E.sync.state = 'queued'; E.sync.err = ''; E.sync.op = ''; E.sync.dups = null; await saveProduct(E, 'ربط بمنتج في السوق'); renderEd(); syncNow(true) };
 ACT.syNew = async () => { E.sync.skipCheck = true; E.sync.state = 'queued'; E.sync.err = ''; E.sync.dups = null; await saveProduct(E); renderEd(); syncNow(true) };
+/* learn new private stores soon after opening and whenever the connection returns */
+addEventListener('online', () => refreshStores());
+setTimeout(() => { psApply(); refreshStores() }, 3000);
 ACT.syPub = async () => { E.sync.wantPub = true; E.sync.dirty = true; await queueForSync([E]); renderEd() };
