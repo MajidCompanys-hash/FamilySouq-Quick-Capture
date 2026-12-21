@@ -35,7 +35,7 @@ function go(v, arg) {
   $$('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === (TAB_OF[v] || 'more')));
   $('#back').hidden = !!TAB_OF[v]; $('#htitle').textContent = TITLES[v] || 'السوق العائلي'; window.scrollTo({ top: 0 });
 }
-const TITLES = { home: 'السوق العائلي · التقاط سريع', capture: 'التصوير السريع', products: 'المنتجات', reports: 'التقارير والمشتريات', more: 'المزيد', sessions: 'جلسات التسوق', suppliers: 'المحلات والموردون', invoices: 'الفواتير والمستندات', folders: 'مجلدات الصور', sync: 'المزامنة مع السوق العائلي', settings: 'الإعدادات', log: 'سجل العمليات' };
+const TITLES = { ai: 'مساعد الذكاء الاصطناعي', home: 'السوق العائلي · التقاط سريع', capture: 'التصوير السريع', products: 'المنتجات', reports: 'التقارير والمشتريات', more: 'المزيد', sessions: 'جلسات التسوق', suppliers: 'المحلات والموردون', invoices: 'الفواتير والمستندات', folders: 'مجلدات الصور', sync: 'المزامنة مع السوق العائلي', settings: 'الإعدادات', log: 'سجل العمليات' };
 const refresh = () => go(VIEW, VIEWARG);
 ACT.go = a => go(a.dataset.go, a.dataset.arg);
 
@@ -112,7 +112,7 @@ VIEWS.home = () => {
   <div class="hgrid">
     ${btn('manual', 'plus', 'manual')}${btn('products', 'box', 'go', 'products')}${btn('session', 'cart', 'newSession')}${btn('suppliers', 'shop', 'go', 'suppliers')}
     ${btn('ready', 'check', 'filter')}${btn('sync', 'sync', 'go', 'sync')}${btn('reports', 'chart', 'go', 'reports')}${btn('folders', 'folder', 'go', 'folders')}
-    ${btn('invoices', 'doc', 'go', 'invoices')}${btn('settings', 'gear', 'go', 'settings')}
+    ${btn('ai', 'wand', 'go', 'ai')}${btn('invoices', 'doc', 'go', 'invoices')}${btn('settings', 'gear', 'go', 'settings')}
   </div>
   <p class="credit">تصميم وتطوير: م. ماجد الرميمي · الإصدار ${APP_VERSION}</p>`;
 };
@@ -212,6 +212,7 @@ async function quickSave(mode) {
   const supplierId = ses?.supplierId || D.supplierId || '', store = ses?.store || D.store || '';
   const line = newPurchase({ supplierId, sessionId: ses?.id || '', unit_cost: D.buy, qty: D.qty || '1' });
   const dups = findDuplicates({ name: D.name, bc: D.bc, supplierId });
+  if (!dups.length && typeof imageDups === 'function') dups.push(...await imageDups(D.media));
   if (dups.length) {
     const d = dups[0].p, c = calc(d);
     const v = await UI.dialog('هذا المنتج قد يكون مسجلاً مسبقاً', `<div class="dupc">${thumbOf(d) ? `<img src="${thumbOf(d)}" alt="">` : ''}<div><b>${esc(d.name || 'منتج ' + serial(d))}</b><br><small>#${serial(d)} · ${esc(dups[0].why)} · ${esc(supName(productSupplier(d)))} · آخر شراء ${money(c.lastBuy)} · الكمية ${fmt(c.qty)}</small></div></div>${dups.length > 1 ? `<p class="mut">ويوجد ${dups.length - 1} منتج مشابه آخر.</p>` : ''}<p class="mut">يمكنك تسجيل عملية شراء جديدة للمنتج نفسه حتى لو اختلف السعر.</p>`,
@@ -235,6 +236,7 @@ async function afterQuick(mode, p) {
   S.lastSupplier = D.supplierId || S.lastSupplier; S.lastStore = D.store || S.lastStore; if (D.cat) S.lastCat = D.cat; await saveS();
   const keep = { supplierId: D.supplierId, store: D.store }; D = { ...emptyDraft(), ...keep }; await saveDraft();
   UI.toast('تم حفظ المنتج #' + serial(p) + ' ✓'); if (mode === 'later') go('home'); else refresh();
+  if (typeof aiAutoAfterCapture === 'function') aiAutoAfterCapture(p);
 }
 
 /* ================= PRODUCTS LIST ================= */
@@ -302,7 +304,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-ck]')) e.s
 function renderBulk() {
   const b = $('#bulk'); if (!b) return; b.hidden = !PF.selMode; if (!PF.selMode) return;
   b.innerHTML = `<div class="row sb"><b>${PF.sel.size} محدد</b><div class="row"><button class="btn sm" data-act="selAll">تحديد الكل</button><button class="btn sm" data-act="selNone">إلغاء</button></div></div>
-  <div class="row wrap"><button class="btn sm" data-act="bulk" data-k="sell">سعر البيع</button><button class="btn sm" data-act="bulk" data-k="margin">سعر من هامش</button><button class="btn sm" data-act="bulk" data-k="cat">التصنيف</button><button class="btn sm" data-act="bulk" data-k="store">المتجر</button><button class="btn sm" data-act="bulk" data-k="rev">اعتماد المراجعة</button><button class="btn sm pri" data-act="bulk" data-k="queue">إضافة إلى السوق العائلي</button><button class="btn sm" data-act="bulk" data-k="zip">تصدير الصور</button><button class="btn sm" data-act="bulk" data-k="archive">أرشفة</button></div>`;
+  <div class="row wrap"><button class="btn sm" data-act="bulk" data-k="sell">سعر البيع</button><button class="btn sm" data-act="bulk" data-k="margin">سعر من هامش</button><button class="btn sm" data-act="bulk" data-k="cat">التصنيف</button><button class="btn sm" data-act="bulk" data-k="store">المتجر</button><button class="btn sm" data-act="bulk" data-k="rev">اعتماد المراجعة</button><button class="btn sm gold" data-act="bulk" data-k="ai">✨ تحليل بالذكاء الاصطناعي</button><button class="btn sm pri" data-act="bulk" data-k="queue">إضافة إلى السوق العائلي</button><button class="btn sm" data-act="bulk" data-k="zip">تصدير الصور</button><button class="btn sm" data-act="bulk" data-k="archive">أرشفة</button></div>`;
 }
 ACT.selAll = () => { filtered().forEach(p => PF.sel.add(p.id)); renderPList() };
 ACT.selNone = () => { PF.sel.clear(); renderPList() };
@@ -314,6 +316,7 @@ ACT.bulk = async a => {
   if (k === 'store') { const v = await UI.dialog('المتجر', `<select name="v">${storeOpts('')}</select>`, [{ label: 'إلغاء', v: null }, { label: 'تطبيق', v: x => x.v, cls: 'pri' }]); if (!v) return; for (const p of L) { p.store = v; p.quick = false; await saveProduct(p) } }
   if (k === 'rev') { let n = 0; for (const p of L) { p.quick = false; if (!missing(p).length) { p.rev = true; n++ } await saveProduct(p, 'اعتماد مراجعة') } UI.toast(`تم اعتماد ${n} منتج` + (L.length - n ? ` · ${L.length - n} ناقص البيانات` : '')) }
   if (k === 'queue') { await queueForSync(L); }
+  if (k === 'ai') { PF.sel.clear(); renderPList(); await aiBatch(L.filter(p => p.media.some(m => m.kind === 'photo')).slice(0, 30)); return }
   if (k === 'zip') { await exportFolderZip(null, new Set(L.map(p => p.id))); return }
   if (k === 'archive') { if (!await UI.ask('أرشفة', `أرشفة ${L.length} منتج؟ يمكنك إظهارها من فلتر «مؤرشف».`, 'أرشفة')) return; for (const p of L) { p.archived = true; await saveProduct(p, 'أرشفة') } }
   PF.sel.clear(); renderPList();
@@ -361,6 +364,7 @@ function renderEd() {
   $('#edw').innerHTML = `
   <div class="edh"><button class="ib" data-act="close" aria-label="إغلاق">✕</button><div class="edt"><small>#${serial(p)} · FSQ-${serial(p)}</small><b>${esc(p.name || 'منتج بدون اسم')}</b></div><div class="row"><button class="ib" data-act="edMenu" aria-label="المزيد">${ic('more')}</button></div></div>
   <div class="edst">${statusPill(s)}${miss.length && !['synced', 'pub', 'archived'].includes(s) ? `<span class="mut">ناقص: ${miss.join('، ')}</span>` : ''}${p.sync?.dirty ? '<span class="pill" style="--c:#d97706">تعديلات لم تُزامن</span>' : ''}${p.ai?.pending ? '<span class="pill" style="--c:#7c3aed">اقتراحات تنتظر مراجعتك</span>' : ''}${p.sync?.err ? `<span class="neg" style="font-size:14px">${esc(p.sync.err)}</span>` : ''}</div>
+  ${typeof aiPanel === 'function' ? aiPanel(p) : ''}${!p.ai?.pending && p.media.some(m => m.kind === 'photo') ? `<div class="aibar"><button class="btn gold" data-act="aiProd">✨ تجهيز بالذكاء الاصطناعي</button><small>اسم عربي وإنجليزي، تصنيف، وصف، مواصفات، قراءة العبوة</small></div>` : ''}
   ${sec('media', 'الصور والفيديو', `
     <div class="gal" id="gal">${photos.map(m => galItem(m, p)).join('') || '<div class="empty sm">لا توجد صور</div>'}</div>
     <p class="hint">اسحب الصورة مع الضغط المطوّل لتغيير الترتيب · النجمة = الصورة الرئيسية</p>

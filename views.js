@@ -132,7 +132,7 @@ function openInvoice(id, autoCam) {
     <div class="${num(i.total) && Math.abs(diff) > 0.01 ? 'alert' : 'okmsg'}">المنتجات المرتبطة: ${lines.length} بند بإجمالي ${money(lt)}${num(i.total) ? (Math.abs(diff) > 0.01 ? ` — يوجد اختلاف ${money(diff)} عن إجمالي الفاتورة` : ' — مطابق ✓') : ''}</div>
     <div class="row wrap"><button class="btn sm" data-act="invLinkSes" data-id="${i.id}">ربط كل منتجات الجلسة</button><button class="btn sm" data-act="invPick" data-id="${i.id}">اختيار منتجات</button></div>
     <div class="plistv">${lines.map(({ p, l }) => `<div class="pc" data-act="open" data-id="${p.id}">${thumbOf(p) ? `<img src="${thumbOf(p)}" alt="">` : '<div class="ph"></div>'}<div class="pb"><b>${esc(p.name || 'منتج ' + serial(p))}</b><small>${money(num(l.unit_cost))} × ${fmt(lineQty(l))} = ${money(lineGross(l))}</small></div></div>`).join('')}</div>
-    <p class="hint">استخراج بيانات الفاتورة بالذكاء الاصطناعي متاح في المرحلة الثانية مع الربط بالسوق العائلي.</p>
+    <button class="btn gold" data-act="aiInv" data-id="${i.id}">✨ استخراج البيانات بالذكاء الاصطناعي</button>${i.ai?.applied ? `<p class="hint">آخر قراءة آلية اعتُمدت ${dlabel(dkey(i.ai.applied))}</p>` : ''}
     <button class="btn ghost red" data-act="invDel" data-id="${i.id}">حذف الفاتورة</button></div>`);
   sh.addEventListener('input', e => { const k = e.target.dataset.i; if (k) { i[k] = e.target.value; clearTimeout(openInvoice.t); openInvoice.t = setTimeout(() => saveInvoice(i), 400) } });
   sh.addEventListener('change', e => { const k = e.target.dataset.i; if (k) { i[k] = e.target.value; saveInvoice(i); if (k === 'total' || k === 'sessionId') { history.back(); setTimeout(() => openInvoice(i.id), 60) } } });
@@ -395,7 +395,7 @@ ACT.bioSet = async () => { try { await bioRegister(); UI.toast('تم تفعيل 
 ACT.wipe = async () => { if (!await UI.ask('حذف كل البيانات', '<b>سيتم حذف كل المنتجات والصور والموردين والفواتير من هذا الجهاز.</b><br>ننصح بتنزيل نسخة احتياطية أولاً.', 'حذف الكل', 1)) return; const v = await UI.prompt('تأكيد', 'اكتب كلمة: حذف'); if (v !== 'حذف') return; for (const s of STORES) await dbClear(s); location.reload() };
 VIEWS.log = () => `<div id="logl" class="list">…</div>`;
 VIEWS.log_after = async () => { const L = (await dbAll('log')).sort((a, b) => b.at - a.at).slice(0, 400); $('#logl').innerHTML = L.map(e => `<div class="li"><b>${esc(e.action)} · ${esc(e.ref)}</b><small>${dlabel(dkey(e.at))} ${tkey(e.at)} · ${esc(e.actor)}${e.detail ? ' · ' + esc(e.detail) : ''}</small></div>`).join('') || '<div class="empty">لا يوجد سجل</div>' };
-VIEWS.more = () => `<div class="hgrid">${[['sessions', 'cart', 'جلسات التسوق'], ['suppliers', 'shop', 'المحلات والموردون'], ['invoices', 'doc', 'الفواتير والمستندات'], ['folders', 'folder', 'مجلدات الصور'], ['sync', 'sync', 'المزامنة مع السوق'], ['settings', 'gear', 'الإعدادات والنسخ الاحتياطي'], ['log', 'list', 'سجل العمليات']].map(([v, i, l]) => `<button class="hb" data-act="go" data-go="${v}">${ic(i, 26)}<span>${l}</span></button>`).join('')}</div>`;
+VIEWS.more = () => `<div class="hgrid">${[['ai', 'wand', 'مساعد الذكاء الاصطناعي'], ['sessions', 'cart', 'جلسات التسوق'], ['suppliers', 'shop', 'المحلات والموردون'], ['invoices', 'doc', 'الفواتير والمستندات'], ['folders', 'folder', 'مجلدات الصور'], ['sync', 'sync', 'المزامنة مع السوق'], ['settings', 'gear', 'الإعدادات والنسخ الاحتياطي'], ['log', 'list', 'سجل العمليات']].map(([v, i, l]) => `<button class="hb" data-act="go" data-go="${v}">${ic(i, 26)}<span>${l}</span></button>`).join('')}</div>`;
 
 /* ================= FILE SAVE / BACKUP ================= */
 let DLCAP = null; // Claude artifact download capability (preview only)
@@ -460,4 +460,4 @@ addEventListener('beforeunload', () => { if (E) dbPut('products', E) });
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claudeusercontent|claude\.ai/.test(location.host)) navigator.serviceWorker.register('./sw.js').catch(() => { });
   try { if (window.claude?.use) window.claude.use('downloads').then(d => DLCAP = d).catch(() => { }) } catch (e) { }
 })();
-ACT.goBack = () => go(['sessions', 'suppliers', 'invoices', 'folders', 'sync', 'settings', 'log'].includes(VIEW) ? 'more' : 'home');
+ACT.goBack = () => go(['ai', 'sessions', 'suppliers', 'invoices', 'folders', 'sync', 'settings', 'log'].includes(VIEW) ? 'more' : 'home');

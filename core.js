@@ -1,7 +1,7 @@
 /* FamilySouq Quick Capture — core: storage, data model, calculations, naming
    تصميم وتطوير: م. ماجد الرميمي */
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) }));
@@ -76,7 +76,7 @@ const DEFAULT_CATS = [
 const NAME_PARTS = { name: 'اسم المنتج', shop: 'المحل/المورد', color: 'اللون', size: 'المقاس', buy: 'سعر الشراء', qty: 'الكمية', date: 'تاريخ الشراء', no: 'الرقم التعريفي' };
 const FOLDER_PARTS = { shop: 'المحل أو المورد', date: 'تاريخ الشراء', session: 'جلسة التسوق', store: 'المتجر الخاص', cat: 'التصنيف', status: 'حالة المنتج', product: 'اسم المنتج ورقمه' };
 const QUICK_OPTS = { sell: 'سعر البيع المقترح', cat: 'التصنيف', color: 'اللون', size: 'المقاس', bc: 'الباركود', notes: 'ملاحظات' };
-const HOME_BTNS = { manual: 'إضافة منتج يدوياً', products: 'المنتجات المحفوظة', session: 'جلسة تسوق جديدة', suppliers: 'المحلات والموردون', ready: 'الجاهزة للنشر', sync: 'المزامنة مع السوق', reports: 'التقارير والمشتريات', folders: 'مجلدات الصور', invoices: 'الفواتير', settings: 'الإعدادات والنسخ الاحتياطي' };
+const HOME_BTNS = { ai: 'مساعد الذكاء الاصطناعي', manual: 'إضافة منتج يدوياً', products: 'المنتجات المحفوظة', session: 'جلسة تسوق جديدة', suppliers: 'المحلات والموردون', ready: 'الجاهزة للنشر', sync: 'المزامنة مع السوق', reports: 'التقارير والمشتريات', folders: 'مجلدات الصور', invoices: 'الفواتير', settings: 'الإعدادات والنسخ الاحتياطي' };
 
 let S = {
   actor: 'المدير',
