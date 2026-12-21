@@ -362,7 +362,7 @@ function renderEd() {
   const myFiles = buildFileIndex().filter(f => f.p === p);
   const sec = (k, title, body, open, badge) => `<details class="sec" data-sec="${k}" ${open || EDOPEN.has(k) ? 'open' : ''}><summary>${title}${badge ? `<span class="badge">${badge}</span>` : ''}</summary><div class="sb2">${body}</div></details>`;
   $('#edw').innerHTML = `
-  <div class="edh"><button class="ib" data-act="close" aria-label="إغلاق">✕</button><div class="edt"><small>#${serial(p)} · FSQ-${serial(p)}</small><b>${esc(p.name || 'منتج بدون اسم')}</b></div><div class="row"><button class="ib" data-act="edMenu" aria-label="المزيد">${ic('more')}</button></div></div>
+  <div class="edh"><button class="ib" data-act="close" aria-label="إغلاق">✕</button><div class="edt"><small>QC-${serial(p)}${platNo(p) ? ' · رقم المنصة ' + platNo(p) : ''}</small><b>${esc(p.name || 'منتج بدون اسم')}</b></div><div class="row"><button class="ib" data-act="edMenu" aria-label="المزيد">${ic('more')}</button></div></div>
   <div class="edst">${statusPill(s)}${miss.length && !['synced', 'pub', 'archived'].includes(s) ? `<span class="mut">ناقص: ${miss.join('، ')}</span>` : ''}${p.sync?.dirty ? '<span class="pill" style="--c:#d97706">تعديلات لم تُزامن</span>' : ''}${p.ai?.pending ? '<span class="pill" style="--c:#7c3aed">اقتراحات تنتظر مراجعتك</span>' : ''}${p.sync?.err ? `<span class="neg" style="font-size:14px">${esc(p.sync.err)}</span>` : ''}</div>
   ${typeof aiPanel === 'function' ? aiPanel(p) : ''}${!p.ai?.pending && p.media.some(m => m.kind === 'photo') ? `<div class="aibar"><button class="btn gold" data-act="aiProd">✨ تجهيز بالذكاء الاصطناعي</button><small>اسم عربي وإنجليزي، تصنيف، وصف، مواصفات، قراءة العبوة</small></div>` : ''}
   ${sec('media', 'الصور والفيديو', `

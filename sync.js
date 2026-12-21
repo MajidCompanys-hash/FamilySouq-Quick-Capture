@@ -85,7 +85,7 @@ async function syncOne(p) {
   const off = offerActive(p);
   const set = qtyOnly ? { qty_known: Math.round(c.avail || c.qty), cost: r3(c.unit) } : {
     name: p.name, name_en: p.name_en || '', description: [p.desc_short, p.desc].filter(Boolean).join('\n\n'), category: catName(p.cat) + (p.sub ? ' / ' + p.sub : ''),
-    unit: p.purchases[0]?.unit || 'حبة', sku: p.bc_internal || ('FSQ-' + serial(p)), price: off ? num(p.offer) : num(p.sell), compare_at: off ? num(p.sell) : null, brand: p.brand || '',
+    unit: p.purchases[0]?.unit || 'حبة', sku: p.bc_internal || ('QC-' + serial(p)), price: off ? num(p.offer) : num(p.sell), compare_at: off ? num(p.sell) : null, brand: p.brand || '',
     attrs: buildAttrs(p), barcode: p.bc || '', qty_known: Math.round(c.avail || c.qty) || null, images: urls,
     cost: c.unit ? r3(c.unit) : null, internal_note: p.notes || '', ...(supRemote ? { supplier_id: supRemote } : {}),
     ...(!p.sync.sid ? { status: S.platform.pubMode === 'active' ? 'active' : 'draft' } : p.sync.wantPub ? { status: 'active' } : {})
@@ -120,8 +120,28 @@ async function syncNow(manual) {
   const summary = `مزامنة: ${ok} نجح${bad ? ' · ' + bad + ' يحتاج مراجعة' : ''}${stop === 'net' ? ' · توقفت بسبب الاتصال وستُستأنف' : stop === 'auth' ? ' · مفتاح المزامنة غير صحيح' : stop === 'not_configured' ? ' · لم يُضبط المفتاح في Supabase' : ''}`;
   await syncLog({ msg: summary }); UI.toast(summary, 4000); netDot();
   if (stop === 'net' || stop === 'busy') SYNC.timer = setTimeout(() => syncNow(), 60000);
+  if (ok) setTimeout(() => pullStatus(true), 1500);
   if (VIEW === 'sync' || VIEW === 'home') refresh();
 }
+/* (1.4.1) after approval in «إدارة أعمالي» (متجري الخاص ← 📷 للاعتماد) the phone learns it by itself:
+   «بانتظار الاعتماد» becomes «تم النشر»; a rejected product (archived there) comes back here to be reviewed. Read-only. */
+async function pullStatus(quiet) {
+  if (!S.platform.key || !navigator.onLine) return;
+  const P = [...DB.products.values()].filter(p => p.sync?.sid && ['synced', 'pub'].includes(p.sync.state)); if (!P.length) return;
+  let r; try { r = await api('status', { ids: P.map(p => p.sync.sid).slice(0, 300) }) } catch (e) { return }
+  if (!r?.ok) return; const by = new Map(r.l.map(x => [x.id, x.status])); let pub = 0, back = 0;
+  for (const p of P) {
+    const st = by.get(p.sync.sid); if (!st || st === p.sync.remote) continue; p.sync.remote = st;
+    if (st === 'active' && p.sync.state !== 'pub') { p.sync.state = 'pub'; p.sync.pubAt = Date.now(); pub++; await saveProduct(p, 'اعتُمد ونُشر في السوق') }
+    else if (st === 'draft' && p.sync.state === 'pub') { p.sync.state = 'synced'; await saveProduct(p) }
+    else if (st === 'archived') { p.sync.state = 'failed'; p.sync.err = 'رُفض في «إدارة أعمالي» (نُقل للأرشيف هناك) — عدّله وأعد إرساله أو أرشفه هنا'; back++; await saveProduct(p, 'رُفض في إدارة أعمالي') }
+    else await dbPut('products', p);
+  }
+  if ((pub || back) && !quiet) UI.toast((pub ? `✅ اعتُمد ونُشر ${pub} منتج في السوق العائلي` : '') + (pub && back ? ' · ' : '') + (back ? `${back} رُفض — راجعه في المزامنة` : ''), 4500);
+  if ((pub || back) && ['sync', 'home', 'products'].includes(VIEW)) refresh();
+}
+setTimeout(() => pullStatus(), 4500);
+addEventListener('online', () => setTimeout(() => pullStatus(), 2000));
 /* duplicate found on the platform: link to it (update) or create a separate product */
 ACT.syLink = async a => { E.sync.link = a.dataset.uid; E.sync.sid = ''; E.sync.skipCheck = true; E.sync.state = 'queued'; E.sync.err = ''; E.sync.op = ''; E.sync.dups = null; await saveProduct(E, 'ربط بمنتج في السوق'); renderEd(); syncNow(true) };
 ACT.syNew = async () => { E.sync.skipCheck = true; E.sync.state = 'queued'; E.sync.err = ''; E.sync.dups = null; await saveProduct(E); renderEd(); syncNow(true) };

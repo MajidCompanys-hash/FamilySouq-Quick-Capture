@@ -6,6 +6,7 @@
 // POST {op:"check", ps, name, bc, sku, exclude}      → possible duplicates already on the platform (read only)
 // POST {op:"upload", type, data(base64)}             → public product image URL; the same bytes are never stored twice
 // POST {op:"sync", ps, actor, payload:{entity,cid,op_key,base,set}} → public.bridge_ps_sync (idempotent by op_key)
+// POST {op:"status", ids:[product uuids]}            → draft / active / archived for each (read only)
 // POST {op:"ai_ping"}                                → is the AI key set?
 // POST {op:"ai_product", images:[{type,data}], cats, fields, hint} → suggestions only (the app applies nothing until the owner approves)
 // POST {op:"ai_invoice", files:[{type,data}]}        → invoice header + lines read from photos or a PDF
@@ -151,6 +152,14 @@ Deno.serve(async (req) => {
       return out(data);
     }
 
+    if (b.op === "status") {
+      // read-only: the current status of products this app sent (draft = waiting for approval in «إدارة أعمالي», active = published, archived = rejected)
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x: string) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 300);
+      if (!ids.length) return out({ ok: true, l: [] });
+      const { data, error } = await sb.from("products").select("id,status,updated_at").in("id", ids);
+      if (error) return out({ ok: false, error: "status", detail: error.message }, 500);
+      return out({ ok: true, l: data || [] });
+    }
     if (b.op === "ai_ping") return out({ ok: true, ai: !!Deno.env.get("ANTHROPIC_API_KEY"), model: MODEL });
     if (b.op === "ai_product") { const r = await aiProduct(b); await log("fsqc_ai", "product", true, { conf: r.s.confidence }); return out(r); }
     if (b.op === "ai_invoice") { const r = await aiInvoice(b); await log("fsqc_ai", "invoice", true, { items: r.s.items.length }); return out(r); }

@@ -1,7 +1,7 @@
 /* FamilySouq Quick Capture — core: storage, data model, calculations, naming
    تصميم وتطوير: م. ماجد الرميمي */
 'use strict';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) }));
@@ -233,6 +233,8 @@ const productDate = p => p.purchases?.[0]?.date || dkey(p.created);
 const productSupplier = p => p.purchases?.[p.purchases.length - 1]?.supplierId || '';
 const supName = id => DB.suppliers.get(id)?.shop_name || '';
 const serial = p => pad(p.no || 0, 3);
+/* the platform's own product number (as «إدارة أعمالي» shows it): FS-PRD-000026 → FSQ-000026 */
+const platNo = p => { const m = /^FS-?PRD-?0*(\d+)$/i.exec(String(p?.sync?.internal || '')); return m ? 'FSQ-' + m[1].padStart(6, '0') : '' };
 const colorsOf = p => { const v = (p.variants || []).map(v => v.color).filter(Boolean); return v.length ? [...new Set(v)].join('-') : (p.specs?.color || '') };
 const sizesOf = p => { const v = (p.variants || []).map(v => v.size).filter(Boolean); return v.length ? [...new Set(v)].join('-') : (p.specs?.size || '') };
 
@@ -240,7 +242,7 @@ const sizesOf = p => { const v = (p.variants || []).map(v => v.size).filter(Bool
 const STATUS = {
   local: ['محفوظ محلياً', '#64748b'], draft: ['مسودة', '#94a3b8'], need: ['يحتاج استكمال البيانات', '#dc2626'], img: ['يحتاج تعديل الصور', '#ea580c'],
   price: ['يحتاج تحديد السعر', '#d97706'], review: ['جاهز للمراجعة', '#0891b2'], ready: ['جاهز للمزامنة', '#0b6e99'], queued: ['في انتظار المزامنة', '#7c3aed'],
-  synced: ['تمت المزامنة', '#0d9488'], pub: ['تم النشر في السوق العائلي', '#16a34a'], failed: ['فشلت المزامنة', '#b91c1c'], archived: ['مؤرشف', '#475569']
+  synced: ['بانتظار اعتمادك في إدارة أعمالي', '#0d9488'], pub: ['تم النشر في السوق العائلي', '#16a34a'], failed: ['فشلت المزامنة', '#b91c1c'], archived: ['مؤرشف', '#475569']
 };
 function missing(p) {
   const m = [];
@@ -371,7 +373,7 @@ function syncPayload(p) {
     entity: 'product', cid: p.id, op_key: uuid(),
     set: {
       name: p.name, name_en: p.name_en || undefined, description: [p.desc_short, p.desc].filter(Boolean).join('\n\n'), category: catName(p.cat) + (p.sub ? ' / ' + p.sub : ''),
-      unit: p.purchases[0]?.unit || 'حبة', sku: p.bc_internal || ('FSQ-' + serial(p)), price: num(p.sell), compare_at: offerActive(p) ? num(p.sell) : undefined, brand: p.brand || undefined,
+      unit: p.purchases[0]?.unit || 'حبة', sku: p.bc_internal || ('QC-' + serial(p)), price: num(p.sell), compare_at: offerActive(p) ? num(p.sell) : undefined, brand: p.brand || undefined,
       attrs: { ...p.specs, model: p.model || undefined, origin: p.origin || undefined, maker: p.maker || undefined, keywords: p.keywords || undefined, tags: p.tags || undefined, variants: p.variants.map(v => ({ color: v.color, size: v.size, qty: num(v.qty), barcode: v.bc, price: num(v.sell) || undefined, availability: v.avail })) },
       barcode: p.bc || undefined, qty_known: Math.round(c.avail || c.qty) || undefined, status: 'draft',
       images: imgs.map((m, i) => publicName(p, i))
@@ -386,7 +388,7 @@ function syncHash(p) { const x = syncPayload(p); delete x.op_key; delete x.set.q
 /* ================= Search ================= */
 function searchText(p) {
   const s = DB.suppliers.get(productSupplier(p)), c = calc(p);
-  return normName([p.name, p.name_en, p.short, p.bc, p.bc_internal, p.sku_sup, p.model, p.brand, catName(p.cat), p.sub, p.store, s?.shop_name, s?.supplier_name, s?.contact_name, colorsOf(p), sizesOf(p), p.tags, p.keywords, serial(p), 'FSQ-' + serial(p), productDate(p), fmt(c.lastBuy), fmt(num(p.sell)), STATUS[status(p)][0],
+  return normName([p.name, p.name_en, p.short, p.bc, p.bc_internal, p.sku_sup, p.model, p.brand, catName(p.cat), p.sub, p.store, s?.shop_name, s?.supplier_name, s?.contact_name, colorsOf(p), sizesOf(p), p.tags, p.keywords, serial(p), 'QC-' + serial(p), 'FSQ-' + serial(p), platNo(p), productDate(p), fmt(c.lastBuy), fmt(num(p.sell)), STATUS[status(p)][0],
     ...p.purchases.map(l => DB.invoices.get(l.invoiceId)?.ref || ''), ...p.variants.map(v => v.bc)].join(' '));
 }
 
